@@ -1,8 +1,8 @@
 [package]
 name = "pkgto-web"
-version = "0.1.6"
+version = "0.1.7"
 edition = "2024"
-rust-version = "1.94.1"
+rust-version = "1.100.1"
 license = "GPL-3"
 repository = "https://github.com/ImperialBower/pkgto-web"
 description = "WebAssembly demo client for pkcore library."
@@ -11,11 +11,8 @@ description = "WebAssembly demo client for pkcore library."
 crate-type = ["cdylib"]
 
 [dependencies]
-pkcore = "0.11.0"
+pkcore = "0.28.1"
 wasm-bindgen = "0.2"
 console_error_panic_hook = "0.1"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-
-[target.'cfg(target_arch = "wasm32")'.dependencies]
-getrandom = { version = "0.2", features = ["js"] }

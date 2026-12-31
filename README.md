@@ -80,8 +80,9 @@ Both ASCII and Unicode suit symbols are accepted.
 | Format      | Example        |
 |-------------|----------------|
 | Unicode     | `K♠ K♥`        |
-| ASCII suits | `KsKh`         |
-| Spaced      | `Ks Kh`        |
+| ASCII suits | `Ks Kh`        |
+
+Separate the two cards with a space: `KsKh` is rejected.
 
 ## Range Notation
 

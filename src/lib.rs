@@ -43,6 +43,12 @@ struct GtoError {
     error: String,
 }
 
+/// Sort key for starting hands: pairs beat non-pairs, then by rank, then suited
+/// over offsuit. The hand itself breaks ties, so the order is always the same.
+fn strength_key(hand: &Two) -> (bool, Combo, Two) {
+    (hand.is_pair(), Combo::from(*hand), *hand)
+}
+
 /// Analyze hero vs villain range preflop equity.
 ///
 /// Returns a JSON string of `GtoResult` on success or `GtoError` on failure.
@@ -87,8 +93,11 @@ pub fn analyze_gto(hero: &str, villain_range: &str) -> String {
         .unwrap_or_default();
     }
 
-    let mut matchups: Vec<MatchupEntry> = hups
-        .iter()
+    let mut ranked: Vec<(&Two, &HUPResult)> = hups.iter().collect();
+    ranked.sort_by_key(|(hand, _)| std::cmp::Reverse(strength_key(hand)));
+
+    let matchups: Vec<MatchupEntry> = ranked
+        .into_iter()
         .map(|(hand, hup)| MatchupEntry {
             villain_hand: hand.to_string(),
             display: hup.to_string(),
@@ -97,11 +106,6 @@ pub fn analyze_gto(hero: &str, villain_range: &str) -> String {
             draw_pct: hup.odds.draw_percentage(),
         })
         .collect();
-    matchups.sort_by(|a, b| {
-        b.win_pct
-            .partial_cmp(&a.win_pct)
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
 
     let hup_refs: Vec<&HUPResult> = hups.values().collect();
     let combined = Versus::combined_odds_at_deal(&hup_refs);
@@ -124,4 +128,33 @@ pub fn analyze_gto(hero: &str, villain_range: &str) -> String {
     };
 
     serde_json::to_string(&result).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn matchups_run_from_strongest_to_weakest_villain_hand() {
+        let json = analyze_gto("7♠ 2♥", "KQs,22+,AKo,AKs,AQs");
+        let result: serde_json::Value = serde_json::from_str(&json).unwrap();
+        let mut order: Vec<String> = result["matchups"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| {
+                let hand = Two::from_str(m["villain_hand"].as_str().unwrap()).unwrap();
+                Combo::from(hand).to_string()
+            })
+            .collect();
+        order.dedup();
+
+        assert_eq!(
+            order,
+            [
+                "AA", "KK", "QQ", "JJ", "TT", "99", "88", "77", "66", "55", "44", "33", "22",
+                "AKs", "AKo", "AQs", "KQs"
+            ]
+        );
+    }
 }
