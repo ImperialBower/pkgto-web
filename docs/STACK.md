@@ -8,7 +8,7 @@
 
 All computation logic is written in [Rust](https://www.rust-lang.org/), a systems language focused on memory safety and performance without a garbage collector. The crate targets `wasm32-unknown-unknown`, meaning it compiles to a pure WebAssembly binary with no operating-system dependencies.
 
-- **Minimum supported version:** 1.91.0 (set via `rust-version` in `Cargo.toml`)
+- **Minimum supported version:** 1.100.1 (set via `rust-version` in `Cargo.toml`)
 - **Edition:** 2024
 - **Learn more:**
   - [The Rust Book](https://doc.rust-lang.org/book/)
@@ -99,22 +99,6 @@ Two build profiles are used:
 [`console_error_panic_hook`](https://github.com/rustwasm/console_error_panic_hook) redirects Rust panics to the browser's `console.error`, making debugging significantly easier. It is installed once at module startup via the `#[wasm_bindgen(start)]` entry point.
 
 Without this hook, a panic produces an opaque `RuntimeError: unreachable executed` in the browser console. With it, the full Rust panic message and backtrace appear.
-
----
-
-## getrandom (WASM target only)
-
-[`getrandom`](https://docs.rs/getrandom) provides a cross-platform random-number source. Under the `wasm32-unknown-unknown` target it must be explicitly told to use the browser's `crypto.getRandomValues` API via the `js` feature flag:
-
-```toml
-[target.'cfg(target_arch = "wasm32")'.dependencies]
-getrandom = { version = "0.2", features = ["js"] }
-```
-
-This dependency is pulled in transitively by `pkcore` and does not surface in application code directly.
-
-- **Learn more:**
-  - [getrandom docs](https://docs.rs/getrandom)
 
 ---
 
