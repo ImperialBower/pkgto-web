@@ -107,6 +107,7 @@ On success, `analyze_gto` returns a JSON object:
 {
   "hero": "K♠ K♥",
   "villain_range": "66+,AJs+,KQs,AJo+,KQo",
+  "villain_hands": ["AA", "KK", "...", "KQo"],
   "villain_combos_all": "...",
   "villain_combos_blocked": "...",
   "matchup_count": 42,
