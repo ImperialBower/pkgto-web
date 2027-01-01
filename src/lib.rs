@@ -31,6 +31,8 @@ struct Odds {
 struct GtoResult {
     hero: String,
     villain_range: String,
+    /// Every starting hand in the villain range, strongest first, e.g. `AA`, `AKs`.
+    villain_hands: Vec<String>,
     villain_combos_all: String,
     villain_combos_blocked: String,
     matchup_count: usize,
@@ -110,10 +112,15 @@ pub fn analyze_gto(hero: &str, villain_range: &str) -> String {
     let hup_refs: Vec<&HUPResult> = hups.values().collect();
     let combined = Versus::combined_odds_at_deal(&hup_refs);
 
+    let villain_pairs = solver.villain.combo_pairs();
+    let mut villain_combos: Vec<&Combo> = villain_pairs.keys().collect();
+    villain_combos.sort_by_key(|combo| std::cmp::Reverse((combo.is_pair(), **combo)));
+
     let result = GtoResult {
         hero: hero.to_string(),
         villain_range: villain_range.to_string(),
-        villain_combos_all: solver.villain.combo_pairs().to_string(),
+        villain_hands: villain_combos.iter().map(ToString::to_string).collect(),
+        villain_combos_all: villain_pairs.to_string(),
         villain_combos_blocked: solver.combo_pairs().to_string(),
         matchup_count: matchups.len(),
         matchups,
@@ -156,5 +163,19 @@ mod tests {
                 "AKs", "AKo", "AQs", "KQs"
             ]
         );
+    }
+
+    fn villain_hands(range: &str) -> Vec<String> {
+        let result: serde_json::Value =
+            serde_json::from_str(&analyze_gto("7♠ 2♥", range)).unwrap();
+        serde_json::from_value(result["villain_hands"].clone()).unwrap()
+    }
+
+    #[test]
+    fn villain_hands_expand_the_range() {
+        assert_eq!(villain_hands("K9s-K6s"), ["K9s", "K8s", "K7s", "K6s"]);
+        assert_eq!(villain_hands("99-66"), ["99", "88", "77", "66"]);
+        assert_eq!(villain_hands("QJs+"), ["AKs", "KQs", "QJs"]);
+        assert_eq!(villain_hands("AK,QQ+"), ["AA", "KK", "QQ", "AKs", "AKo"]);
     }
 }
